@@ -26,7 +26,7 @@ public class InvoiceProcessorFunction {
 
 			context.getLogger().info("Invoice ID: " + invoiceId);
 			context.getLogger().info("Customer: " + customerName);
-			context.getLogger().info("Amount: " + amount);
+			//context.getLogger().info("Amount: " + amount);
 
 			if (invoiceId.isBlank() || !invoice.path("amount").isNumber() || amount <= 0) {
 				throw new IllegalArgumentException("Invalid invoice ID or amount");

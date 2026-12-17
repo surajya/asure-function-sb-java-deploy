@@ -1,8 +1,3 @@
-# Maven
-# Build your Java project and run tests with Apache Maven.
-# Add steps that analyze code, save build artifacts, deploy, and more:
-# https://docs.microsoft.com/azure/devops/pipelines/languages/java
-
 trigger:
   - main
 
@@ -10,7 +5,17 @@ pool:
   vmImage: 'ubuntu-latest'
 
 steps:
-  - task: Maven@3
+  - task: NodeTool@0
+    displayName: 'Install Node.js'
+    inputs:
+      versionSpec: '22.x'
+
+  - script: |
+      npm install -g azure-functions-core-tools@4 --unsafe-perm true
+      func --version
+    displayName: 'Install Azure Functions Core Tools'
+
+  - task: Maven@4
     displayName: 'Build Java Azure Function'
     inputs:
       mavenPomFile: 'pom.xml'

@@ -4,17 +4,25 @@ trigger:
 pool:
   vmImage: 'ubuntu-latest'
 
+variables:
+  azureServiceConnection: 'azure-function-service-connection'
+  functionAppName: 'func-invoice-processor-dev'
+
 steps:
+
+  # Step 1: Install Node.js
   - task: NodeTool@0
     displayName: 'Install Node.js'
     inputs:
       versionSpec: '22.x'
 
+  # Step 2: Install Azure Functions Core Tools
   - script: |
       npm install -g azure-functions-core-tools@4 --unsafe-perm true
       func --version
     displayName: 'Install Azure Functions Core Tools'
 
+  # Step 3: Build Java Azure Function
   - task: Maven@4
     displayName: 'Build Java Azure Function'
     inputs:
@@ -26,3 +34,29 @@ steps:
       publishJUnitResults: true
       testResultsFiles: '**/surefire-reports/TEST-*.xml'
       goals: 'clean package'
+
+  # Step 4: Create deployment ZIP
+  - task: ArchiveFiles@2
+    displayName: 'Package Azure Function'
+    inputs:
+      rootFolderOrFile: '$(System.DefaultWorkingDirectory)/target/azure-functions/$(functionAppName)'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/function.zip'
+      replaceExistingArchive: true
+
+  # Step 5: Publish build artifact
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish Function Artifact'
+    inputs:
+      targetPath: '$(Build.ArtifactStagingDirectory)/function.zip'
+      artifact: 'function-package'
+
+  # Step 6: Deploy Azure Function
+  - task: AzureFunctionApp@2
+    displayName: 'Deploy Java Azure Function'
+    inputs:
+      connectedServiceNameARM: '$(azureServiceConnection)'
+      appType: 'functionApp'
+      appName: '$(functionAppName)'
+      package: '$(Build.ArtifactStagingDirectory)/function.zip'

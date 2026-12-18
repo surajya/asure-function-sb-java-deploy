@@ -104,7 +104,7 @@ public class InvoiceSqlFunction {
 
     private static String requireSetting(String name) {
 
-        String value = System.getenv(name);
+        //String value = System.getenv(name);
 
         if (value == null || value.isBlank()) {
             throw new IllegalStateException(

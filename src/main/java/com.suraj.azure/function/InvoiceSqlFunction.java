@@ -42,7 +42,7 @@ public class InvoiceSqlFunction {
                     "Missing or invalid invoice details");
             }
 
-            BigDecimal amount =
+           // BigDecimal amount =
                     invoice.path("amount").decimalValue();
 
             if (amount.compareTo(BigDecimal.ZERO) <= 0) {

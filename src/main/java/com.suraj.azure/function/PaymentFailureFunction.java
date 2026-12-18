@@ -1,7 +1,5 @@
 package com.suraj.azure.function;
 
-package com.suraj.azure;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.azure.functions.ExecutionContext;

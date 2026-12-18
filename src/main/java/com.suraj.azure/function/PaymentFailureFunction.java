@@ -1,5 +1,7 @@
 package com.suraj.azure.function;
 
+package com.suraj.azure;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.azure.functions.ExecutionContext;
@@ -8,36 +10,47 @@ import com.microsoft.azure.functions.annotation.ServiceBusQueueTrigger;
 
 public class PaymentFailureFunction {
 
-	private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = new ObjectMapper();
 
-	@FunctionName("PaymentFailureProcessor")
-	public void processInvoice(
-			@ServiceBusQueueTrigger(name = "message", queueName = "payment-failure-queue", connection = "ServiceBusConnection") String message,
-			final ExecutionContext context) {
+    @FunctionName("PaymentFailureProcessor")
+    public void processPayment(
+            @ServiceBusQueueTrigger(
+                name = "message",
+                queueName = "payment-failure-queue",
+                connection = "ServiceBusConnection"
+            ) String message,
+            final ExecutionContext context) {
 
-		try {
-			context.getLogger().info("payment failure queue");
+        try {
+            JsonNode payment = mapper.readTree(message);
 
-			JsonNode invoice = mapper.readTree(message);
+            String paymentId = payment.path("paymentId").asText();
+            String invoiceId = payment.path("invoiceId").asText();
+            String status = payment.path("paymentStatus").asText();
+            String reason = payment.path("failureReason").asText();
 
-			String invoiceId = invoice.path("invoiceId").asText();
-			String customerName = invoice.path("customerName").asText();
-			double amount = invoice.path("amount").asDouble();
+            if (paymentId.isBlank() || invoiceId.isBlank()) {
+                throw new IllegalArgumentException(
+                    "Payment ID or Invoice ID is missing");
+            }
 
-			context.getLogger().info("Invoice ID: " + invoiceId);
-			context.getLogger().info("Customer: " + customerName);
-			context.getLogger().info("Amount: " + amount);
+            if ("FAILED".equalsIgnoreCase(status)) {
+                context.getLogger().warning(
+                    "PAYMENT FAILURE ALERT | Payment: " + paymentId
+                    + " | Invoice: " + invoiceId
+                    + " | Reason: " + reason
+                );
+            } else {
+                context.getLogger().info(
+                    "No failure notification required: " + paymentId
+                );
+            }
 
-			if (invoiceId.isBlank() || !invoice.path("amount").isNumber() || amount <= 0) {
-				throw new IllegalArgumentException("Invalid invoice ID or amount");
-			}
-
-			context.getLogger().info("Invoice processed successfully: " + invoiceId);
-
-		} catch (Exception e) {
-			context.getLogger().severe("Invoice processing failed: " + e.getMessage());
-
-			throw new RuntimeException("Invoice processing failed", e);
-		}
-	}
+        } catch (Exception e) {
+            context.getLogger().severe(
+                "Payment processing error: " + e.getMessage()
+            );
+            throw new RuntimeException(e);
+        }
+    }
 }

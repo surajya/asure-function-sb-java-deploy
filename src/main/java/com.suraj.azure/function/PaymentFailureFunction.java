@@ -85,8 +85,7 @@ public class PaymentFailureFunction {
             EmailSendResult result =
                 poller.waitForCompletion().getValue();
 
-            context.getLogger().info(
-                "Email operation completed. ID: " + result.getId());
+            context.getLogger().info("Email operation completed. Status: " + result.getStatus() + ", ID: " + result.getId());
 
         } catch (Exception e) {
             context.getLogger().severe(
